@@ -71,6 +71,22 @@ module extrude_y(p, y_center, width) {
                 polygon(points = p);
 }
 
+// Extrude one or more 2D [X, Z] shapes together along Y as a single solid.
+module extrude_y_children(y_center, width, convexity = 6) {
+    translate([0, y_center + width / 2, 0])
+        rotate([90, 0, 0])
+            linear_extrude(height = width, convexity = convexity)
+                children();
+}
+
+// Printed decals use low tessellation: OpenSCAD's text() glyph meshes bottom
+// out at $fn 1..15, while high $fn makes CGAL unions of many labels very slow.
+module decal_text(txt, size, font = "Liberation Sans",
+                  halign = "center", valign = "center") {
+                  $fn = 12;
+                  text(txt, size = size, font = font, halign = halign, valign = valign);
+}
+
 module rbox_xy(x0, x1, y0, y1, z0, z1, r = 4) {
     translate([0, 0, z0])
         linear_extrude(height = z1 - z0, convexity = 6)
@@ -462,17 +478,17 @@ module lid_labels() {
         translate([225.0, 106.0, LID_TOP_Z + 0.21])
             linear_extrude(height = 0.10, convexity = 4)
                 scale([1.0, 0.92])
-                    text("minibox", size = 27.93,
-                         font = "Liberation Sans:style=Bold",
-                         halign = "left", valign = "baseline");
+                    decal_text("minibox", size = 27.93,
+                               font = "Liberation Sans:style=Bold",
+                               halign = "left", valign = "baseline");
 
     // small Cyrillic tagline under the wordmark
     color_part("#3b3f45")
         translate([227.8, 97.6, LID_TOP_Z + 0.21])
             linear_extrude(height = 0.10, convexity = 4)
-                text("Компактные вентиляционные установки. Легко.",
-                     size = 4.29, font = "Liberation Sans:style=Bold",
-                     halign = "left", valign = "baseline");
+                decal_text("Компактные вентиляционные установки. Легко.",
+                           size = 4.29, font = "Liberation Sans:style=Bold",
+                           halign = "left", valign = "baseline");
 
     // yellow rounded pointy-top hexagon sticker
     hex_c = [378, 10];
@@ -612,24 +628,24 @@ module filter_assembly() {
     // white top label, arrow and bold G4 marking
     color_part("#f2f2ed")
         block(381.0, 399.0, -98.0, 98.0, 164.5, 164.9);
-    color_part("#1b1e21") {
-        translate([390.0, 34.0, 164.9])
-            linear_extrude(height = 0.12, convexity = 4)
-                polygon(points = [[-8.5, 0], [4.5, 4.5], [4.5, 1.6],
-                                  [8.5, 1.6], [8.5, -1.6], [4.5, -1.6],
-                                  [4.5, -4.5]]);
-        translate([390.0, -55.0, 164.9])
-            rotate([0, 0, 90])
-                linear_extrude(height = 0.12, convexity = 4)
-                    text("G4", size = 9.5, font = "Liberation Sans:style=Bold",
-                         halign = "center", valign = "center");
-        translate([390.0, 4.0, 164.9])
-            rotate([0, 0, 90])
-                linear_extrude(height = 0.12, convexity = 4)
-                    text("ФИЛЬТР G4", size = 4.2,
-                         font = "Liberation Sans:style=Bold",
-                         halign = "center", valign = "center");
-    }
+    color_part("#1b1e21")
+        translate([0, 0, 164.9])
+            linear_extrude(height = 0.12, convexity = 16) {
+                translate([390.0, 34.0])
+                    polygon(points = [[-8.5, 0], [4.5, 4.5], [4.5, 1.6],
+                                      [8.5, 1.6], [8.5, -1.6], [4.5, -1.6],
+                                      [4.5, -4.5]]);
+                translate([390.0, -55.0])
+                    rotate([0, 0, 90])
+                        decal_text("G4", size = 9.5,
+                                   font = "Liberation Sans:style=Bold",
+                                   halign = "center", valign = "center");
+                translate([390.0, 4.0])
+                    rotate([0, 0, 90])
+                        decal_text("ФИЛЬТР G4", size = 4.2,
+                                   font = "Liberation Sans:style=Bold",
+                                   halign = "center", valign = "center");
+            }
     // two white pull loops near the front (-Y) edge
     color_part("#f2f2ed")
         for (dx = [-5.0, 5.0])
@@ -650,30 +666,29 @@ module filter_assembly() {
     // white top label strip
     color_part("#f2f2ed")
         block(318.0, 342.0, -100.0, 86.0, 164.0, 164.55);
-    // printed barcode
-    color_part("#1b1e21")
-        for (i = [0:14])
-            block(321.0, 339.0, -92.0 + i * 3.3,
-                  -90.7 + i * 3.3, 164.55, 164.72);
-    // direction arrow and product captions
+    // printed barcode, direction arrow and product captions
     color_part("#1b1e21") {
-        translate([330.0, 32.0, 164.55])
-            linear_extrude(height = 0.12, convexity = 4)
-                polygon(points = [[-11, 0], [7, 5], [7, 1.8],
-                                  [12, 1.8], [12, -1.8], [7, -1.8],
-                                  [7, -5]]);
-        translate([330.0, 68.0, 164.55])
-            rotate([0, 0, 90])
-                linear_extrude(height = 0.12, convexity = 4)
-                    text("CARBON", size = 5.6,
-                         font = "Liberation Sans:style=Bold",
-                         halign = "center", valign = "center");
+        translate([0, 0, 164.55])
+            linear_extrude(height = 0.12, convexity = 16) {
+                for (i = [0:14])
+                    translate([321.0, -92.0 + i * 3.3])
+                        square([18.0, 1.3]);
+                translate([330.0, 32.0])
+                    polygon(points = [[-11, 0], [7, 5], [7, 1.8],
+                                      [12, 1.8], [12, -1.8], [7, -1.8],
+                                      [7, -5]]);
+                translate([330.0, 68.0])
+                    rotate([0, 0, 90])
+                        decal_text("CARBON", size = 5.6,
+                                   font = "Liberation Sans:style=Bold",
+                                   halign = "center", valign = "center");
+            }
         translate([330.0, 99.0, 164.0])
             rotate([0, 0, 90])
                 linear_extrude(height = 0.12, convexity = 4)
-                    text("E-200-FKO", size = 4.0,
-                         font = "Liberation Sans:style=Bold",
-                         halign = "center", valign = "center");
+                    decal_text("E-200-FKO", size = 4.0,
+                               font = "Liberation Sans:style=Bold",
+                               halign = "center", valign = "center");
     }
     // white pull loops near the front (-Y) edge
     color_part("#f2f2ed")
@@ -705,9 +720,9 @@ module filter_assembly() {
         translate([263.0, -63.0, 164.75])
             rotate([0, 0, 90])
                 linear_extrude(height = 0.12, convexity = 4)
-                    text("HEPA H11", size = 5.2,
-                         font = "Liberation Sans:style=Bold",
-                         halign = "center", valign = "center");
+                    decal_text("HEPA H11", size = 5.2,
+                               font = "Liberation Sans:style=Bold",
+                               halign = "center", valign = "center");
     // white pull tabs near the front (-Y) edge
     color_part("#f2f2ed")
         for (dx = [-7.0, 7.0])
@@ -839,9 +854,9 @@ module heater_assembly() {
     color_part("#1b1e21")
         translate([-146.0, -126.75, 92.6])
             linear_extrude(height = 0.10, convexity = 4)
-                text("PTC 2.4 kW", size = 3.0,
-                     font = "Liberation Sans:style=Bold",
-                     halign = "center", valign = "center");
+                decal_text("PTC 2.4 kW", size = 3.0,
+                           font = "Liberation Sans:style=Bold",
+                           halign = "center", valign = "center");
     // short supply leads from the heater terminal toward the front bundle
     color_part("#2f64b3") {
         wire_path([
@@ -919,9 +934,9 @@ module gap_electronics() {
     color_part("#f2f2ee")
         translate([212.0, 101.0, 157.35])
             linear_extrude(height = 0.10, convexity = 4)
-                text("GTC", size = 4.2,
-                     font = "Liberation Sans:style=Bold",
-                     halign = "center", valign = "center");
+                decal_text("GTC", size = 4.2,
+                           font = "Liberation Sans:style=Bold",
+                           halign = "center", valign = "center");
 
     // ---- Navigator controller box at the front-bottom (-Y) ----------------
     color_part("#f1f1ec")
@@ -935,15 +950,15 @@ module gap_electronics() {
     color_part("#26345c")
         translate([210.0, -109.0, 66.25])
             linear_extrude(height = 0.12, convexity = 4)
-                text("Navigator", size = 5.1,
-                     font = "Liberation Sans:style=Bold",
-                     halign = "center", valign = "center");
+                decal_text("Navigator", size = 5.1,
+                           font = "Liberation Sans:style=Bold",
+                           halign = "center", valign = "center");
     color_part("#3b3f45")
         translate([210.0, -98.0, 66.25])
             linear_extrude(height = 0.10, convexity = 4)
-                text("EC FAN CONTROLLER", size = 2.1,
-                     font = "Liberation Sans",
-                     halign = "center", valign = "center");
+                decal_text("EC FAN CONTROLLER", size = 2.1,
+                           font = "Liberation Sans",
+                           halign = "center", valign = "center");
     color_part("#2a5fae")
         block(201.0, 219.0, -91.0, -88.0, 66.25, 66.40);
 
@@ -1126,21 +1141,21 @@ module automation_enclosure() {
     color_part("#1b1e21")
         translate([-324.0, -122.0, 84.65])
             linear_extrude(height = 0.10, convexity = 4)
-                text("AUTOMATION", size = 2.8,
-                     font = "Liberation Sans:style=Bold",
-                     halign = "center", valign = "center");
+                decal_text("AUTOMATION", size = 2.8,
+                           font = "Liberation Sans:style=Bold",
+                           halign = "center", valign = "center");
 }
 
 // ---------------------------------------------------------------------------
 // Exterior rating plate, warning label and cable glands
 // ---------------------------------------------------------------------------
-module front_text(txt, x, z, size, y_out, halign = "center",
-                  font = "Liberation Sans") {
-    translate([x, y_out, z])
-        rotate([90, 0, 0])
-            linear_extrude(height = 0.12, convexity = 4)
-                text(txt, size = size, halign = halign, valign = "center",
-                     font = font);
+// 2D text shape in the front-wall XZ plane.  All rating-plate print is
+// built from these shapes and extruded once so CGAL sees a single solid.
+module front_text_shape(txt, x, z, size, halign = "center",
+                        font = "Liberation Sans") {
+    translate([x, z])
+        decal_text(txt, size = size, halign = halign, valign = "center",
+                   font = font);
 }
 
 module exterior_details() {
@@ -1153,54 +1168,53 @@ module exterior_details() {
         for (rx = [-416.0, -345.0], rz = [84.5, 161.5])
             cyl_y(rx, -BODY_W / 2 - 2.9, -BODY_W / 2 - 1.55, rz, 1.9);
 
-    // dark printed text on the plate
-    color_part("#1b1e21") {
-        y_face = -BODY_W / 2 - 1.62;
-        front_text("minibox", -380.5, 160.0, 9.5, y_face, "center",
-                   "Liberation Sans:style=Bold");
-        front_text("ПРИТОЧНАЯ УСТАНОВКА", -380.5, 151.0, 4.0, y_face,
-                   "center", "Liberation Sans");
-        extrude_y([[-418, 147.4], [-343, 147.4],
-                   [-343, 146.8], [-418, 146.8]],
-                  -BODY_W / 2 - 1.66, 0.10);
-        front_text("Minibox E-200-FKO", -380.5, 141.8, 7.4, y_face, "center",
-                   "Liberation Sans:style=Bold");
-        rows = [
-            ["Напряжение", "220 В ~ 50 Гц"],
-            ["Мощность нагрева", "2.4 кВт"],
-            ["Расход воздуха", "200 м³/ч"],
-            ["Степень защиты", "IP55"],
-            ["Фильтр", "G4 + HEPA H11"],
-            ["Масса", "30 кг"]
-        ];
-        for (i = [0:len(rows) - 1]) {
-            zr = 133.6 - i * 5.5;
-            front_text(rows[i][0], -418, zr, 3.05, y_face, "left",
-                       "Liberation Sans");
-            front_text(rows[i][1], -343, zr, 3.05, y_face, "right",
-                       "Liberation Sans:style=Bold");
-        }
-        front_text("СДЕЛАНО В РОССИИ", -372, 90.5, 3.0, y_face, "center",
-                   "Liberation Sans");
-        front_text("ТУ 4861-001-00000000-2024", -372, 85.5, 2.3, y_face,
-                   "center", "Liberation Sans");
-    }
-
-    // yellow / black warning triangle at the lower-left of the plate
+    // dark printed text and warning-triangle border on the plate, all in
+    // one extrusion so OpenSCAD does not have to union 18 text solids
     color_part("#1b1e21")
-        extrude_y([[-414, 88], [-399.5, 88], [-406.75, 102]],
-                  -BODY_W / 2 - 1.68, 0.12);
+        extrude_y_children(-BODY_W / 2 - 1.68, 0.12, convexity = 16) {
+            front_text_shape("minibox", -380.5, 160.0, 9.5, "center",
+                             "Liberation Sans:style=Bold");
+            front_text_shape("ПРИТОЧНАЯ УСТАНОВКА", -380.5, 151.0, 4.0,
+                             "center", "Liberation Sans");
+            polygon(points = [[-418, 147.4], [-343, 147.4],
+                              [-343, 146.8], [-418, 146.8]]);
+            front_text_shape("Minibox E-200-FKO", -380.5, 141.8, 7.4,
+                             "center", "Liberation Sans:style=Bold");
+            rows = [
+                ["Напряжение", "220 В ~ 50 Гц"],
+                ["Мощность нагрева", "2.4 кВт"],
+                ["Расход воздуха", "200 м³/ч"],
+                ["Степень защиты", "IP55"],
+                ["Фильтр", "G4 + HEPA H11"],
+                ["Масса", "30 кг"]
+            ];
+            for (i = [0:len(rows) - 1]) {
+                zr = 133.6 - i * 5.5;
+                front_text_shape(rows[i][0], -418, zr, 3.05, "left",
+                                 "Liberation Sans");
+                front_text_shape(rows[i][1], -343, zr, 3.05, "right",
+                                 "Liberation Sans:style=Bold");
+            }
+            front_text_shape("СДЕЛАНО В РОССИИ", -372, 90.5, 3.0, "center",
+                             "Liberation Sans");
+            front_text_shape("ТУ 4861-001-00000000-2024", -372, 85.5, 2.3,
+                             "center", "Liberation Sans");
+            polygon(points = [[-414, 88], [-399.5, 88],
+                              [-406.75, 102]]);
+        }
+
+    // yellow warning triangle with the exclamation mark cut out; the dark
+    // triangle extrusion above shows through to form the mark
     color_part("#f2c21a")
-        extrude_y([[-411.6, 89.6], [-401.9, 89.6], [-406.75, 99.7]],
-                  -BODY_W / 2 - 1.74, 0.10);
-    color_part("#1b1e21") {
-        extrude_y([[-407.3, 98], [-406.2, 98],
-                   [-406.45, 92.6], [-407.05, 92.6]],
-                  -BODY_W / 2 - 1.79, 0.10);
-        extrude_y([[-407.55, 91.8], [-406.6, 91.8],
-                   [-406.6, 90.8], [-407.55, 90.8]],
-                  -BODY_W / 2 - 1.79, 0.10);
-    }
+        extrude_y_children(-BODY_W / 2 - 1.74, 0.10)
+            difference() {
+                polygon(points = [[-411.6, 89.6], [-401.9, 89.6],
+                                  [-406.75, 99.7]]);
+                polygon(points = [[-407.3, 98], [-406.2, 98],
+                                  [-406.45, 92.6], [-407.05, 92.6]]);
+                polygon(points = [[-407.55, 91.8], [-406.6, 91.8],
+                                  [-406.6, 90.8], [-407.55, 90.8]]);
+            }
 
     // black cable glands on the casing exterior
     color_part("#17181a") {
